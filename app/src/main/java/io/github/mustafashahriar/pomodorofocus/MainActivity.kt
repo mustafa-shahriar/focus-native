@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         model = FocusModel(applicationContext)
         createNotificationChannel()
+        model.onSoundPreview = ::playCompletionSound
         model.onNotificationPermissionRequested = ::requestNotificationPermission
         model.onFullscreenChanged = ::setFullscreen
         model.onCompletion = { kind, detail ->

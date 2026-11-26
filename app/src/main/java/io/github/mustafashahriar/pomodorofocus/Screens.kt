@@ -213,7 +213,8 @@ private fun TimerPanel(model: FocusModel, fullscreen: Boolean) {
                 }
             }
 
-            TimerRing(
+            TimerDisplay(
+                style = model.settings.countdownStyle,
                 progress = model.progress,
                 time = timeLabel,
                 status = status,
@@ -293,6 +294,23 @@ private fun TimerPanel(model: FocusModel, fullscreen: Boolean) {
 }
 
 @Composable
+private fun TimerDisplay(
+    style: String,
+    progress: Float,
+    time: String,
+    status: String,
+    accent: Color,
+    diameter: androidx.compose.ui.unit.Dp
+) {
+    when (style) {
+        "bar" -> TimerBar(progress, time, status, accent, diameter)
+        "digital" -> TimerDigital(time, status, accent, diameter)
+        "minimal" -> TimerMinimal(progress, time, status, accent, diameter)
+        else -> TimerRing(progress, time, status, accent, diameter)
+    }
+}
+
+@Composable
 private fun TimerRing(
     progress: Float,
     time: String,
@@ -352,6 +370,129 @@ private fun TimerRing(
             )
             Spacer(Modifier.height(5.dp))
             Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun TimerBar(
+    progress: Float,
+    time: String,
+    status: String,
+    accent: Color,
+    diameter: androidx.compose.ui.unit.Dp
+) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = tween(durationMillis = 700),
+        label = "bar timer progress"
+    )
+    Box(Modifier.size(diameter), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                time,
+                style = MaterialTheme.typography.displayMedium,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-2).sp
+            )
+            LinearProgressIndicator(
+                progress = { animatedProgress },
+                modifier = Modifier.fillMaxWidth(0.82f).height(8.dp).clip(CircleShape),
+                color = accent,
+                trackColor = accent.copy(alpha = 0.12f)
+            )
+            Text(
+                status,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimerDigital(
+    time: String,
+    status: String,
+    accent: Color,
+    diameter: androidx.compose.ui.unit.Dp
+) {
+    val units = time.split(":")
+    Box(Modifier.size(diameter), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TimerDigit(units.getOrElse(0) { "00" }, "MIN", accent)
+                Text(":", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                TimerDigit(units.getOrElse(1) { "00" }, "SEC", accent)
+            }
+            Text(
+                status,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimerDigit(value: String, label: String, accent: Color) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = accent.copy(alpha = 0.12f)
+    ) {
+        Column(
+            modifier = Modifier.width(88.dp).padding(vertical = 13.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(value, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun TimerMinimal(
+    progress: Float,
+    time: String,
+    status: String,
+    accent: Color,
+    diameter: androidx.compose.ui.unit.Dp
+) {
+    Box(Modifier.size(diameter), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                time,
+                style = MaterialTheme.typography.displayMedium,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-2).sp
+            )
+            Text(
+                status,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                "${(progress * 100).toInt()}% remaining",
+                style = MaterialTheme.typography.labelMedium,
+                color = accent,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
@@ -826,6 +967,27 @@ fun SettingsScreen(model: FocusModel) {
             )
         }
 
+        SettingsCard(title = "COUNTDOWN DISPLAY", subtitle = "Choose how the timer is drawn.") {
+            listOf(
+                "ring" to "Ring",
+                "bar" to "Bar",
+                "digital" to "Digital",
+                "minimal" to "Minimal"
+            ).chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { (style, label) ->
+                        FilterChip(
+                            selected = settings.countdownStyle == style,
+                            onClick = {
+                                model.updateSettings { it.copy(countdownStyle = style) }
+                            },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+            }
+        }
+
         SettingsCard(title = "AUTOMATION", subtitle = "Choose when the next phase begins.") {
             SwitchSetting(
                 title = "Auto-start breaks",
@@ -875,7 +1037,10 @@ fun SettingsScreen(model: FocusModel) {
                     listOf("gentle" to "Gentle", "bright" to "Bright", "double" to "Double").forEach { (style, label) ->
                         FilterChip(
                             selected = settings.soundStyle == style,
-                            onClick = { model.updateSettings { it.copy(soundStyle = style) } },
+                            onClick = {
+                                model.updateSettings { it.copy(soundStyle = style) }
+                                model.onSoundPreview?.invoke(style, model.settings.soundVolume)
+                            },
                             label = { Text(label) }
                         )
                     }

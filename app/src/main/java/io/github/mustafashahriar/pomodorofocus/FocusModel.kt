@@ -49,6 +49,7 @@ data class FocusSettings(
     val taskSoundEnabled: Boolean = true,
     val soundStyle: String = "gentle",
     val soundVolume: Int = 70,
+    val countdownStyle: String = "ring",
     val notificationsEnabled: Boolean = false,
     val focusNotificationsEnabled: Boolean = true,
     val breakNotificationsEnabled: Boolean = true,
@@ -111,6 +112,7 @@ class FocusModel(context: Context) {
 
     private var deadlineMillis = 0L
     var onCompletion: ((CompletionKind, String) -> Unit)? = null
+    var onSoundPreview: ((String, Int) -> Unit)? = null
     var onNotificationPermissionRequested: (() -> Unit)? = null
     var onFullscreenChanged: ((Boolean) -> Unit)? = null
 
@@ -269,6 +271,7 @@ class FocusModel(context: Context) {
             .put("task_sound_enabled", settings.taskSoundEnabled)
             .put("sound_style", settings.soundStyle)
             .put("sound_volume", settings.soundVolume)
+            .put("countdown_style", settings.countdownStyle)
             .put("notifications_enabled", settings.notificationsEnabled)
             .put("focus_notifications_enabled", settings.focusNotificationsEnabled)
             .put("break_notifications_enabled", settings.breakNotificationsEnabled)
@@ -445,6 +448,7 @@ class FocusModel(context: Context) {
                 taskSoundEnabled = data.optBoolean("task_sound_enabled", true),
                 soundStyle = data.optString("sound_style", "gentle"),
                 soundVolume = data.optInt("sound_volume", 70),
+                countdownStyle = data.optString("countdown_style", "ring"),
                 notificationsEnabled = data.optBoolean("notifications_enabled", false),
                 focusNotificationsEnabled = data.optBoolean("focus_notifications_enabled", true),
                 breakNotificationsEnabled = data.optBoolean("break_notifications_enabled", true),
@@ -544,6 +548,7 @@ class FocusModel(context: Context) {
         sessionsUntilLongBreak = sessionsUntilLongBreak.coerceIn(1, 10),
         soundStyle = soundStyle.takeIf { it in setOf("gentle", "bright", "double") } ?: "gentle",
         soundVolume = soundVolume.coerceIn(0, 100),
+        countdownStyle = countdownStyle.takeIf { it in setOf("ring", "bar", "digital", "minimal") } ?: "ring",
         themeMode = themeMode.takeIf { it in setOf("system", "light", "dark") } ?: "system"
     )
 
