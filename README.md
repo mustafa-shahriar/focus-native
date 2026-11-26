@@ -13,14 +13,18 @@ The release keeps the original application ID and uses the same signing
 environment variables as the Zig version. Configure
 `FOCUS_ANDROID_KEYSTORE`, `FOCUS_ANDROID_KEY_ALIAS`, and
 `FOCUS_ANDROID_STORE_PASSWORD`; set `FOCUS_ANDROID_KEY_PASSWORD` only when
-the key password differs from the store password. The keystore should be
-the same release key used for the Zig app; do not commit the keystore or
-passwords.
+the key password differs from the store password. Do not commit the keystore
+or passwords.
 
-For the documented local key, set its path and alias in PowerShell:
+The new keystore has a different signing key from the published Zig app.
+Android will not install this release as an update over an existing install;
+uninstall the old app before installing this one. Uninstalling removes its
+private app data, so export anything you want to keep first.
+
+For the new local key, set its path and alias in PowerShell:
 
 ```powershell
-$env:FOCUS_ANDROID_KEYSTORE = "$env:USERPROFILE\pomodoro-focus-release.jks"
+$env:FOCUS_ANDROID_KEYSTORE = "$env:USERPROFILE\focus-native-release.jks"
 $env:FOCUS_ANDROID_KEY_ALIAS = "pomodoro-focus"
 $securePassword = Read-Host "Keystore password" -AsSecureString
 $passwordPtr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
@@ -28,7 +32,8 @@ try {
     $env:FOCUS_ANDROID_STORE_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPtr)
 } finally {
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordPtr)
-}```
+}
+```
 
 Provide the store password through your local secret manager or shell
 environment before building. `FOCUS_ANDROID_KEY_PASSWORD` is optional when
@@ -49,9 +54,11 @@ missing; it never falls back to a debug key.
 The workflow in `.github/workflows/release.yml` builds a signed APK from a
 version tag and attaches it with a SHA-256 manifest. Configure the repository
 secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`,
-`ANDROID_STORE_PASSWORD`, and optionally `ANDROID_KEY_PASSWORD` using the
-same release keystore as the Zig app. Update `versionName` and `versionCode`
-in `app/build.gradle.kts`, then push the matching tag (for example `v0.1.2`).
+`ANDROID_STORE_PASSWORD`, and optionally `ANDROID_KEY_PASSWORD` using the new
+keystore. Do not reuse the Zig app's signing secrets. Update `versionName` and
+`versionCode` in `app/build.gradle.kts`, then push the matching tag (for
+example `v0.1.2`). The signing-key difference means this release requires a
+fresh install; see the data warning above.
 
 The app keeps the original application ID. On first launch, it imports the old
-Pomodoro Focus state file if that file is present in the app's private storage.
+Pomodoro Focus state file if that file is available to the new install.
