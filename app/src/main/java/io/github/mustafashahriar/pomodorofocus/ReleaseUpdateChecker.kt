@@ -15,15 +15,15 @@ internal sealed interface ReleaseUpdateStatus {
 }
 
 internal object ReleaseUpdateChecker {
-    private const val RELEASE_API_URL =
-        "https://api.github.com/repos/mustafa-shahriar/focus-native/releases/latest"
+    private const val RELEASE_MANIFEST_URL =
+        "https://github.com/mustafa-shahriar/focus-native/releases/latest/download/manifest.json"
 
     fun check(installedVersion: String): ReleaseUpdateStatus {
-        val connection = URL(RELEASE_API_URL).openConnection() as HttpURLConnection
+        val connection = URL(RELEASE_MANIFEST_URL).openConnection() as HttpURLConnection
         connection.connectTimeout = 8_000
         connection.readTimeout = 8_000
         connection.requestMethod = "GET"
-        connection.setRequestProperty("Accept", "application/vnd.github+json")
+        connection.setRequestProperty("Accept", "application/json")
         connection.setRequestProperty("User-Agent", "FocusNative-Android")
 
         try {
@@ -32,10 +32,9 @@ internal object ReleaseUpdateChecker {
                 return ReleaseUpdateStatus.Failed("GitHub returned HTTP $responseCode.")
             }
 
-            val tag = connection.inputStream.bufferedReader().use {
-                JSONObject(it.readText()).optString("tag_name", "")
+            val latestVersion = connection.inputStream.bufferedReader().use {
+                JSONObject(it.readText()).optString("version", "")
             }
-            val latestVersion = tag.removePrefix("v")
             val comparison = compareVersions(latestVersion, installedVersion)
                 ?: return ReleaseUpdateStatus.Failed("GitHub returned an invalid release version.")
 

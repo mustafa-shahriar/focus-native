@@ -121,10 +121,6 @@ fun FocusScreen(model: FocusModel) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricPill("✦  ${model.stats.currentStreak} day streak")
             MetricPill("${today.sessions} focused today")
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = { model.setFullscreen(true) }) {
-                Text("⛶  Fullscreen", fontWeight = FontWeight.SemiBold)
-            }
         }
 
         TimerPanel(model, fullscreen = false)
