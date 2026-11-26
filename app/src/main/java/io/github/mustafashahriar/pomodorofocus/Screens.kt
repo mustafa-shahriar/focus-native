@@ -1,5 +1,8 @@
 package io.github.mustafashahriar.pomodorofocus
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -49,10 +52,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -73,6 +78,9 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
@@ -787,6 +795,9 @@ private fun WeekChart(days: List<DailyFocus>, total: Int) {
 @Composable
 fun SettingsScreen(model: FocusModel) {
     val settings = model.settings
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    var updateStatus by remember { mutableStateOf<ReleaseUpdateStatus>(ReleaseUpdateStatus.Idle) }
     PageColumn(
         eyebrow = "Make it yours",
         title = "A rhythm that fits.",
@@ -918,6 +929,60 @@ fun SettingsScreen(model: FocusModel) {
             }
         }
 
+        SettingsCard(title = "UPDATES", subtitle = "Check GitHub for the latest Focus Native release.") {
+            Button(
+                onClick = {
+                    coroutineScope.launch {
+                        updateStatus = ReleaseUpdateStatus.Checking
+                        updateStatus = withContext(Dispatchers.IO) {
+                            ReleaseUpdateChecker.check(BuildConfig.VERSION_NAME)
+                        }
+                    }
+                },
+                enabled = updateStatus !is ReleaseUpdateStatus.Checking,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (updateStatus is ReleaseUpdateStatus.Checking) "Checking..." else "Check for updates")
+            }
+            when (val status = updateStatus) {
+                ReleaseUpdateStatus.Idle, ReleaseUpdateStatus.Checking -> Unit
+                is ReleaseUpdateStatus.Available -> {
+                    Text(
+                        "Version ${status.version} is available.",
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            try {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://github.com/mustafa-shahriar/focus-native/releases/latest")
+                                    )
+                                )
+                            } catch (_: ActivityNotFoundException) {
+                                updateStatus = ReleaseUpdateStatus.Failed("No browser is available to open the release page.")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Open GitHub release")
+                    }
+                }
+                is ReleaseUpdateStatus.Current -> Text(
+                    "You're up to date (${status.version}).",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                is ReleaseUpdateStatus.Failed -> Text(
+                    status.message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+
         SettingsCard(title = "APPEARANCE", subtitle = "Follow your device or choose a theme.") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEach { (mode, label) ->
@@ -942,7 +1007,7 @@ fun SettingsScreen(model: FocusModel) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text("Version 0.1.2", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
         }
         Spacer(Modifier.height(4.dp))

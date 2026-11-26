@@ -5,7 +5,8 @@ An Android-native Kotlin and Jetpack Compose edition of Pomodoro Focus.
 Focus Native includes an animated focus/break timer, fullscreen countdown,
 task list, focus statistics, editable timer preferences, per-event completion
 sounds, and optional Android notifications. Completion sounds can be turned
-on/off by event and configured for style and volume in Settings.
+on/off by event and configured for style and volume in Settings. Settings can
+check for newer releases and open the GitHub release page.
 
 ## Signed Android release
 
